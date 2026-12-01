@@ -34,6 +34,7 @@ class EpsonDevice(PollingDevice):
         super().__init__(device_config, poll_interval=10, **kwargs)
         self._device_config = device_config
         self._connect_lock = asyncio.Lock()
+        self._lifecycle_lock = asyncio.Lock()
         self._candidates = transport.build_candidates(device_config)
         self._transport = self._candidates[0]
         self._resolved = False
@@ -175,6 +176,10 @@ class EpsonDevice(PollingDevice):
                 continue
         _LOG.info("[%s] No transport reachable yet; will retry", self.log_id)
 
+    async def connect(self) -> bool:
+        async with self._lifecycle_lock:
+            return await super().connect()
+
     async def establish_connection(self) -> None:
         """Non-raising: resolve transport, load identity once, take one poll."""
         async with self._connect_lock:
@@ -268,15 +273,16 @@ class EpsonDevice(PollingDevice):
                 _LOG.debug("[%s] Could not persist identity: %s", self.log_id, err)
 
     async def disconnect(self) -> None:
-        async with self._connect_lock:
-            for candidate in self._candidates:
-                try:
-                    await candidate.close()
-                except Exception:  # pylint: disable=broad-exception-caught
-                    pass
-            if self._web:
-                await self._web.close()
-        await super().disconnect()
+        async with self._lifecycle_lock:
+            async with self._connect_lock:
+                for candidate in self._candidates:
+                    try:
+                        await candidate.close()
+                    except Exception:  # pylint: disable=broad-exception-caught
+                        pass
+                if self._web:
+                    await self._web.close()
+            await super().disconnect()
 
     # -- commands ----------------------------------------------------------
     async def power_on(self) -> bool:

@@ -32,6 +32,7 @@ class EpsonConfig:
     model_key: str = ""         # matched model-profile key
     serial: str = ""
     sw_version: str = ""
+    use_webview: bool = False   # opt-in: web view of the projector's Web Control page
 
 
 class EpsonConfigManager(BaseConfigManager[EpsonConfig]):

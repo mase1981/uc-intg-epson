@@ -86,8 +86,16 @@ class EpsonSetupFlow(BaseSetupFlow[EpsonConfig]):
                  "field": {"password": {"value": ""}}},
                 {"id": "mac", "label": {"en": "MAC Address for Wake-on-LAN (optional)"},
                  "field": {"text": {"value": pick("mac", "")}}},
+                {"id": "use_webview", "label": {"en": "Add a Web Control web view (Remote firmware 2.14.0+)"},
+                 "field": {"checkbox": {"value": self._webview_default(values, saved)}}},
             ],
         )
+
+    @staticmethod
+    def _webview_default(values: dict[str, Any], saved: EpsonConfig | None) -> bool:
+        if "use_webview" in values:
+            return str(values["use_webview"]).lower() == "true"
+        return bool(getattr(saved, "use_webview", False))
 
     async def query_device(
         self, input_values: dict[str, Any]
@@ -137,6 +145,7 @@ class EpsonSetupFlow(BaseSetupFlow[EpsonConfig]):
             web_password=web_password,
             use_web_control=bool(web_password),
             mac=mac,
+            use_webview=str(input_values.get("use_webview", "false")).lower() == "true",
         )
 
         # Best-effort probe of the selected protocol(s). An unreachable projector

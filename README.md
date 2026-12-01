@@ -115,6 +115,7 @@ For each projector the integration creates:
 | **Remote** (`<name> Remote`) | Power, HDMI 1/2 and AV-mute on a button page + simple commands for Activities. |
 | **Select** (`<name> Source`) | Pick the active input. |
 | **Select** (`<name> Color Mode`) | Pick the picture preset (only with a Web Control password). |
+| **Web view** (`<name> Web Control`) | Opens the projector's Web Control page on the Remote. Optional: tick **Add a Web Control web view** in setup (requires Remote firmware 2.14.0 or newer). |
 | **Sensors** | Lamp / Light-Source Hours, Model, Serial Number, Firmware, Input, Status. |
 
 > **Upgrading from v1.x?** Existing setups are migrated automatically - your projector and entity IDs are preserved, so Activities keep working. No re-pairing required.

@@ -10,6 +10,7 @@ from uc_intg_epson.media_player import create_media_player
 from uc_intg_epson.remote import create_remote
 from uc_intg_epson.select import create_selects
 from uc_intg_epson.sensor import create_sensors
+from uc_intg_epson.webview import create_webviews
 
 
 class EpsonDriver(BaseIntegrationDriver[EpsonDevice, EpsonConfig]):
@@ -23,6 +24,7 @@ class EpsonDriver(BaseIntegrationDriver[EpsonDevice, EpsonConfig]):
                 create_remote,
                 create_selects,
                 create_sensors,
+                create_webviews,
             ],
             driver_id="uc-intg-epson-pj",
         )
