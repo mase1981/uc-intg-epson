@@ -90,7 +90,7 @@ class PJLinkClient:
                     if len(parts) < 3:
                         raise PJLinkError("Malformed authentication challenge")
                     seed = parts[2].strip()
-                    digest = hashlib.md5((self._password + seed).encode("utf-8")).hexdigest()
+                    digest = hashlib.md5((seed + self._password).encode("utf-8")).hexdigest()
                     payload = f"{digest}{command}"
                 elif greeting.startswith("PJLINK ERRA"):
                     raise PJLinkAuthError("Authentication required")

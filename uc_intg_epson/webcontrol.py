@@ -17,6 +17,7 @@ import logging
 import re
 
 import aiohttp
+from yarl import URL
 
 from uc_intg_epson import const
 from uc_intg_epson.digest_auth import DigestAuth
@@ -33,6 +34,7 @@ class WebControlClient:
     def __init__(self, host: str, password: str = "", username: str = const.WEB_USERNAME) -> None:
         self._host = host
         self._base = f"http://{host}"
+        self._referer = f"{self._base}/cgi-bin/webconf"
         self._auth = DigestAuth(username, password or "")
         self._session: aiohttp.ClientSession | None = None
 
@@ -48,25 +50,35 @@ class WebControlClient:
 
     async def _request(self, path: str) -> str | None:
         url = f"{self._base}{path}"
+        target = URL(url, encoded=True)
         session = await self._ensure_session()
         try:
-            async with session.get(url) as resp:
+            async with session.get(target, headers={"Referer": self._referer}) as resp:
                 if resp.status == 200:
-                    return await resp.text()
+                    return self._accept(await resp.text())
                 if resp.status != 401:
                     return None
                 challenge = resp.headers.get("WWW-Authenticate", "")
             header = self._auth.build_header("GET", url, challenge)
             if not header:
                 return None
-            async with session.get(url, headers={"Authorization": header}) as resp2:
+            async with session.get(
+                target, headers={"Authorization": header, "Referer": self._referer}
+            ) as resp2:
                 if resp2.status == 200:
-                    return await resp2.text()
+                    return self._accept(await resp2.text())
                 _LOG.debug("[%s] Web Control %s -> HTTP %s", self._host, path, resp2.status)
                 return None
         except (aiohttp.ClientError, TimeoutError) as err:
             _LOG.debug("[%s] Web Control request failed: %s", self._host, err)
             return None
+
+    @staticmethod
+    def _accept(body: str) -> str | None:
+        # The projector reports a rejected request as HTTP 200 with an HTML 403 page.
+        if "403 Forbidden" in body:
+            return None
+        return body
 
     @staticmethod
     def _parse_reply(body: str | None) -> str | None:
